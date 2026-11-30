@@ -26,12 +26,18 @@ export function extractRefundLines(
             (returnItem) => returnItem.itemCode === line.itemCode
           );
       if (returnItem) {
-        const unitAmount = Math.round(
-          (line.amount * 100) / (line.quantity as number)
-        );
+        // Refund the returned quantity's exact share of the line amount.
+        // Deriving it from a rounded unit price is off by cents whenever the
+        // line total does not divide evenly by the quantity (e.g. a line
+        // discounted by a document discount).
         const quantity = returnItem?.quantity as number;
+        const refundedAmount =
+          Math.round(
+            ((line.amount as number) * quantity * 100) /
+              (line.quantity as number)
+          ) / 100;
         line.quantity = quantity;
-        line.amount = -(unitAmount * quantity) / 100;
+        line.amount = -refundedAmount;
       } else {
         line.quantity = 0;
       }

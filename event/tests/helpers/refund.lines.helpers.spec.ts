@@ -52,6 +52,63 @@ describe('refund.lines.helpers', () => {
         { number: 'lineItem2', itemCode: 'item1', quantity: 1, amount: -100 },
       ]);
     });
+
+    it('should refund the exact share when the unit price does not divide evenly', () => {
+      // Regression for the per-unit rounding: a 104.02 line over 6 units
+      // used to refund 104.04 (round(1733.67) * 6) instead of the 104.02
+      // that was actually charged.
+      const returnItems: ReturnItemHelper[] = [
+        { itemCode: 'item1', lineItemId: 'lineItem1', quantity: 6 },
+      ];
+      const taxDocument: CreateTransactionModel = {
+        lines: [
+          {
+            number: 'lineItem1',
+            itemCode: 'item1',
+            quantity: 6,
+            amount: 104.02,
+          },
+        ],
+      } as any;
+
+      const result = extractRefundLines(returnItems, taxDocument);
+
+      expect(result).toEqual([
+        {
+          number: 'lineItem1',
+          itemCode: 'item1',
+          quantity: 6,
+          amount: -104.02,
+        },
+      ]);
+    });
+
+    it('should refund the proportional share on a partial return', () => {
+      const returnItems: ReturnItemHelper[] = [
+        { itemCode: 'item1', lineItemId: 'lineItem1', quantity: 3 },
+      ];
+      const taxDocument: CreateTransactionModel = {
+        lines: [
+          {
+            number: 'lineItem1',
+            itemCode: 'item1',
+            quantity: 6,
+            amount: 104.02,
+          },
+        ],
+      } as any;
+
+      const result = extractRefundLines(returnItems, taxDocument);
+
+      expect(result).toEqual([
+        {
+          number: 'lineItem1',
+          itemCode: 'item1',
+          quantity: 3,
+          amount: -52.01,
+        },
+      ]);
+    });
   });
 
   describe('extractReturnItems', () => {
