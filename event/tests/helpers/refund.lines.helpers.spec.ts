@@ -15,7 +15,9 @@ describe('refund.lines.helpers', () => {
   });
 
   describe('extractRefundLines', () => {
-    it('should extract refund lines correctly', () => {
+    it('should match legacy transaction lines by itemCode', () => {
+      // Transactions recorded before line numbers carried the line item ids
+      // can only be matched by the itemCode.
       const returnItems: ReturnItemHelper[] = [
         { itemCode: 'item1', quantity: 1 },
       ];
@@ -30,6 +32,24 @@ describe('refund.lines.helpers', () => {
 
       expect(result).toEqual([
         { itemCode: 'item1', quantity: 1, amount: -100 },
+      ]);
+    });
+
+    it('should tell duplicate SKUs apart by the line item id', () => {
+      const returnItems: ReturnItemHelper[] = [
+        { itemCode: 'item1', lineItemId: 'lineItem2', quantity: 1 },
+      ];
+      const taxDocument: CreateTransactionModel = {
+        lines: [
+          { number: 'lineItem1', itemCode: 'item1', quantity: 2, amount: 200 },
+          { number: 'lineItem2', itemCode: 'item1', quantity: 1, amount: 100 },
+        ],
+      } as any;
+
+      const result = extractRefundLines(returnItems, taxDocument);
+
+      expect(result).toEqual([
+        { number: 'lineItem2', itemCode: 'item1', quantity: 1, amount: -100 },
       ]);
     });
   });
@@ -63,7 +83,9 @@ describe('refund.lines.helpers', () => {
 
       const result = extractReturnItems(order, 'returnItem1');
 
-      expect(result).toEqual([{ itemCode: 'item1', quantity: 1 }]);
+      expect(result).toEqual([
+        { itemCode: 'item1', lineItemId: 'lineItem1', quantity: 1 },
+      ]);
     });
 
     it('should return an empty array if no return items are found', () => {

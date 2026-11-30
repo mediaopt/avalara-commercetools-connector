@@ -8,6 +8,8 @@ export function convertCustomLineItemModel(item: CustomLineItem) {
 
   lineItem.amount = item?.totalPrice?.centAmount / 100;
 
+  lineItem.number = item?.id;
+
   lineItem.itemCode = item?.key ?? item?.id;
 
   lineItem.description = item?.name?.en;

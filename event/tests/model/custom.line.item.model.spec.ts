@@ -24,6 +24,7 @@ describe('convertCustomLineItemModel', () => {
     expect(result).toBeInstanceOf(LineItemModel);
     expect(result.quantity).toBe(2);
     expect(result.amount).toBe(20);
+    expect(result.number).toBe('custom-id');
     expect(result.itemCode).toBe('custom-key');
     expect(result.description).toBe('Custom Product');
     expect(result.taxIncluded).toBe(true);

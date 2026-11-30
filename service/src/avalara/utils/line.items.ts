@@ -5,6 +5,9 @@ import { LineItemModel } from 'avatax/lib/models/LineItemModel';
 if there is a simple amount off discount, it is applied directly to the item
 prices, so no need to forward it to Avalara */
 
+/* The line number identifies the line in the AvaTax response, so the tax can
+be mapped back even when several line items share the same SKU */
+
 function itemTaxCode(item: LineItem) {
   const avataxProductAttributeName = process.env
     .AVATAX_PRODUCT_ATTRIBUTE_NAME as string;
@@ -24,6 +27,8 @@ export function lineItem(
   lineItem.quantity = item?.quantity;
 
   lineItem.amount = item?.totalPrice?.centAmount / 100;
+
+  lineItem.number = item?.id;
 
   lineItem.itemCode = item?.variant?.sku;
 

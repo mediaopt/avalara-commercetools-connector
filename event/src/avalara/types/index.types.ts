@@ -21,6 +21,7 @@ export type AvataxMerchantConfig = {
 
 export type ReturnItemHelper = {
   itemCode: string;
+  lineItemId?: string;
   quantity: number;
 };
 

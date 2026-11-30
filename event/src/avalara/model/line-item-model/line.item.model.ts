@@ -6,6 +6,9 @@ import { ProductWithCategoryTaxCode } from '../../types/index.types';
 if there is a simple amount off discount, it is applied directly to the item
 prices, so no need to forward it to Avalara */
 
+/* The line number identifies the line in the AvaTax response, so the tax can
+be mapped back even when several line items share the same SKU */
+
 export function convertLineItemModel(
   item: LineItem,
   productsWithCategoryTaxCodes: ProductWithCategoryTaxCode[]
@@ -17,6 +20,8 @@ export function convertLineItemModel(
   lineItem.amount = item?.totalPrice?.centAmount / 100;
 
   lineItem.description = item?.name?.en;
+
+  lineItem.number = item?.id;
 
   lineItem.itemCode = item?.variant?.sku;
 

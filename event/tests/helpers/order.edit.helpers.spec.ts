@@ -30,8 +30,12 @@ describe('order.edit.helpers', () => {
       const transactionModel: any = {
         summary: [{ rate: 0.0725 }],
         lines: [
-          { itemCode: 'sku123', tax: 10 },
-          { itemCode: '12345678909', tax: 10 },
+          { lineNumber: '123', itemCode: 'sku123', tax: 10 },
+          {
+            lineNumber: '641649e5-2337-4871-90ab-164fd3e919b3',
+            itemCode: '12345678909',
+            tax: 10,
+          },
           { itemCode: 'Shipping', tax: 10 },
         ],
       };
@@ -92,8 +96,12 @@ describe('order.edit.helpers', () => {
       const transactionModel: any = {
         summary: [{ rate: 0.0725 }],
         lines: [
-          { itemCode: 'sku123', tax: 10 },
-          { itemCode: '12345678909', tax: 10 },
+          { lineNumber: '123', itemCode: 'sku123', tax: 10 },
+          {
+            lineNumber: '641649e5-2337-4871-90ab-164fd3e919b3',
+            itemCode: '12345678909',
+            tax: 10,
+          },
           { itemCode: 'Shipping', tax: 10 },
         ],
       };
@@ -131,12 +139,74 @@ describe('order.edit.helpers', () => {
       );
     });
 
+    it('assigns each duplicate-SKU line item its own tax', () => {
+      // Regression for the duplicate-SKU bug: AvaTax lines used to be matched
+      // by itemCode, so every line item with the same SKU got the tax of the
+      // first matching line.
+      const duplicateSkuOrder = {
+        ...(order({ orderNumber: '12345', country: 'US' }) as any),
+        lineItems: [
+          {
+            quantity: 1,
+            id: 'line-item-1',
+            totalPrice: { currencyCode: 'USD', centAmount: 10000 },
+            name: { en: 'Test Product' },
+            taxRate: { includedInPrice: false },
+            variant: { id: 1, sku: 'sku123' },
+          },
+          {
+            quantity: 1,
+            id: 'line-item-2',
+            totalPrice: { currencyCode: 'USD', centAmount: 20000 },
+            name: { en: 'Test Product' },
+            taxRate: { includedInPrice: false },
+            variant: { id: 1, sku: 'sku123' },
+          },
+        ],
+      } as unknown as Order;
+      const transactionModel: any = {
+        summary: [{ rate: 0.1025 }],
+        lines: [
+          { lineNumber: 'line-item-1', itemCode: 'sku123', tax: 10.25 },
+          { lineNumber: 'line-item-2', itemCode: 'sku123', tax: 20.5 },
+          {
+            lineNumber: '641649e5-2337-4871-90ab-164fd3e919b3',
+            itemCode: '12345678909',
+            tax: 0,
+          },
+          { itemCode: 'Shipping', tax: 0 },
+        ],
+      };
+
+      const actions = buildOrderEditUpdateActions(
+        transactionModel,
+        duplicateSkuOrder
+      );
+
+      const lineItemActions: any[] = actions.filter(
+        (action) => (action as any).action === 'setLineItemTaxAmount'
+      );
+      expect(lineItemActions.map((action) => action.lineItemId)).toEqual([
+        'line-item-1',
+        'line-item-2',
+      ]);
+      expect(
+        lineItemActions.map(
+          (action) => action.externalTaxAmount.totalGross.centAmount
+        )
+      ).toEqual([11025, 22050]);
+    });
+
     it('should build update actions for order edit', () => {
       const transactionModel: any = {
         summary: [{ rate: 0.0725 }],
         lines: [
-          { itemCode: 'sku123', tax: 10 },
-          { itemCode: '12345678909', tax: 10 },
+          { lineNumber: '123', itemCode: 'sku123', tax: 10 },
+          {
+            lineNumber: '641649e5-2337-4871-90ab-164fd3e919b3',
+            itemCode: '12345678909',
+            tax: 10,
+          },
           { itemCode: 'Shipping', tax: 10 },
         ],
       };

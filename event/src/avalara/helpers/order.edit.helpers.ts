@@ -80,7 +80,7 @@ export function buildOrderEditUpdateActions(
 
   for (const item of order.lineItems || []) {
     const taxCentAmount =
-      lines.find((x: any) => x.itemCode === item?.variant?.sku)?.tax * 100;
+      lines.find((x: any) => x.lineNumber === item?.id)?.tax * 100;
 
     totalTax += taxCentAmount;
 
@@ -103,7 +103,7 @@ export function buildOrderEditUpdateActions(
 
   for (const item of order?.customLineItems || []) {
     const taxCentAmount =
-      lines.find((x: any) => x.itemCode === item?.key)?.tax * 100;
+      lines.find((x: any) => x.lineNumber === item?.id)?.tax * 100;
 
     totalTax += taxCentAmount;
 
