@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Avalara commercetools connector - flow demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Avalara connector flow demo</h1>
+    <p id="meta-line">loading project ...</p>
+  </header>
+
+  <main>
+    <section class="panel" id="shopper-panel">
+      <h2>1. Shopper</h2>
+
+      <div class="card">
+        <h3>New cart</h3>
+        <div class="row">
+          <select id="address-select"></select>
+          <button id="btn-new-cart">New cart</button>
+        </div>
+        <p class="hint">
+          With the connector deployed, every cart update triggers the tax
+          extension. The extension condition needs a shipping address, shipping
+          info and line items before it starts taxing.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Add line items</h3>
+        <div class="row">
+          <select id="product-select"></select>
+          <input type="number" id="item-qty" value="2" min="1" style="width: 70px" />
+          <label class="inline">
+            <input type="checkbox" id="item-separate" />
+            keep as separate duplicate-SKU line
+          </label>
+          <button id="btn-add-item">Add item</button>
+        </div>
+        <p class="hint">
+          The same SKU added twice merges into one line item unless something
+          distinguishes them (here: a unique custom field value) - that is the
+          duplicate-SKU case from the fix.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Add custom line item</h3>
+        <div class="row">
+          <input type="text" id="cli-name" value="Gift wrap" />
+          <input type="number" id="cli-cents" value="2000" min="1" style="width: 100px" title="centAmount" />
+          <input type="text" id="cli-taxcode" value="PC040100" title="avalaraTaxCode" style="width: 120px" />
+          <label class="inline">
+            <input type="checkbox" id="cli-keyless" />
+            without key
+          </label>
+          <button id="btn-add-cli">Add custom line item</button>
+        </div>
+        <p class="hint">
+          Custom line items carry their tax code on the custom type
+          avalara-connector-custom-line-item. "Without key" exercises the
+          keyless custom line items.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Discounts</h3>
+        <div class="row">
+          <select id="discount-type">
+            <option value="totalPrice">totalPrice, 10% relative</option>
+            <option value="lineItems">lineItems, 10% relative</option>
+            <option value="shipping">shipping, $5 absolute</option>
+          </select>
+          <button id="btn-make-discount">Create discount code</button>
+        </div>
+        <div class="row">
+          <input type="text" id="discount-code" placeholder="code" />
+          <button id="btn-add-code">Apply discount code</button>
+          <button id="btn-recalc" class="secondary">Force recalculation</button>
+        </div>
+      </div>
+
+      <div class="card" id="cart-card">
+        <h3>Cart</h3>
+        <div id="cart-view"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="merchant-panel">
+      <h2>2. Merchant</h2>
+
+      <div class="card">
+        <h3>Checkout</h3>
+        <div class="row">
+          <button id="btn-checkout">Create order from cart</button>
+        </div>
+      </div>
+
+      <div class="card" id="order-card">
+        <h3>Order</h3>
+        <div id="order-view"></div>
+        <div class="row" id="order-actions" style="display: none">
+          <button id="btn-state-complete">Complete (triggers commit)</button>
+          <button id="btn-state-cancelled" class="secondary">Cancelled (triggers void/refund)</button>
+          <button id="btn-state-open" class="secondary">Open</button>
+        </div>
+      </div>
+
+      <div class="card" id="return-card" style="display: none">
+        <h3>Return</h3>
+        <div class="row">
+          <select id="return-line"></select>
+          <input type="number" id="return-qty" value="1" min="1" style="width: 70px" />
+          <button id="btn-return">Return + refund</button>
+        </div>
+        <p class="hint">
+          Marks the return refunded and back in stock. The order subscription
+          picks up the return shipment state change and refunds the line in
+          AvaTax.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel" id="avatax-panel">
+      <h2>3. AvaTax documents</h2>
+      <div class="card">
+        <div class="row">
+          <button id="btn-docs">Refresh documents</button>
+          <span class="hint">commit and refund are asynchronous - refresh again after a few seconds</span>
+        </div>
+        <div id="docs-view"></div>
+      </div>
+    </section>
+  </main>
+
+  <section id="log-panel">
+    <h2>Last response</h2>
+    <details>
+      <summary>show/hide</summary>
+      <pre id="log"></pre>
+    </details>
+  </section>
+
+  <footer>
+    <button id="btn-cleanup" class="secondary">Clean up demo artifacts (carts, discount codes)</button>
+    <p class="hint">
+      Orders and their AvaTax documents cannot be deleted and stay in the
+      project as demo artifacts.
+    </p>
+  </footer>
+
+  <script src="/app.js"></script>
+  <div id="error-toast"></div>
+</body>
+</html>
