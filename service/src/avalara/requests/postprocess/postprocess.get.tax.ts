@@ -48,9 +48,7 @@ export function postProcessing(
   const lines = taxResponse?.lines;
 
   for (const item of cart?.lineItems || []) {
-    const avalaraLineItem = lines?.find(
-      (x) => x.itemCode === item?.variant?.sku
-    );
+    const avalaraLineItem = lines?.find((x) => x.lineNumber === item.id);
 
     const taxCentAmount = (avalaraLineItem?.tax as number) * 100;
 
@@ -74,7 +72,7 @@ export function postProcessing(
   }
 
   for (const item of cart?.customLineItems || []) {
-    const avalaraLineItem = lines?.find((x) => x.itemCode === item?.key);
+    const avalaraLineItem = lines?.find((x) => x.lineNumber === item.id);
     const taxCentAmount = (avalaraLineItem?.tax as number) * 100;
 
     totalTax += taxCentAmount;

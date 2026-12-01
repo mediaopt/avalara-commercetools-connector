@@ -8,6 +8,8 @@ export function customLineItem(item: CustomLineItem) {
 
   lineItem.amount = item?.totalPrice?.centAmount / 100;
 
+  lineItem.number = item?.id;
+
   lineItem.itemCode = item?.key ?? item?.id;
 
   lineItem.taxIncluded = item.taxRate?.includedInPrice;

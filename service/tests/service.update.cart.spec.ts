@@ -110,13 +110,16 @@ describe('test service/cart controller', () => {
           totalTax: 51.27,
           lines: [
             {
+              lineNumber: 'id123',
               itemCode: 'sku123',
               quantity: 2,
               lineAmount: 655,
               taxCode: 'PS081282',
               tax: 47.49,
               taxIncluded: false,
-              details: [{ taxableAmount: 655, nonTaxableAmount: 0, rate: 0.0725 }],
+              details: [
+                { taxableAmount: 655, nonTaxableAmount: 0, rate: 0.0725 },
+              ],
             },
             {
               itemCode: 'Shipping',
@@ -125,12 +128,17 @@ describe('test service/cart controller', () => {
               taxCode: 'PC030000',
               tax: 0.73,
               taxIncluded: false,
-              details: [{ taxableAmount: 10, nonTaxableAmount: 0, rate: 0.0725 }],
+              details: [
+                { taxableAmount: 10, nonTaxableAmount: 0, rate: 0.0725 },
+              ],
             },
             {
+              lineNumber: '641649e5-2337-4871-90ab-164fd3e919b3',
               itemCode: '12345678909',
               tax: 3.05,
-              details: [{ taxableAmount: 42, nonTaxableAmount: 0, rate: 0.0725 }],
+              details: [
+                { taxableAmount: 42, nonTaxableAmount: 0, rate: 0.0725 },
+              ],
             },
           ],
           addresses: [{ line1: '505 Beasley St' }, { line1: '2000 Main St' }],

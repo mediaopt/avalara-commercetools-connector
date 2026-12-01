@@ -18,6 +18,7 @@ describe('convertLineItemModel', () => {
 
   it('should convert CT LineItem Model to Avalara LineItem Model', () => {
     const item: LineItem = {
+      id: 'line-item-1',
       quantity: 2,
       totalPrice: { centAmount: 2000 },
       name: { en: 'Test Product' },
@@ -37,6 +38,7 @@ describe('convertLineItemModel', () => {
     expect(result.quantity).toBe(2);
     expect(result.amount).toBe(20);
     expect(result.description).toBe('Test Product');
+    expect(result.number).toBe('line-item-1');
     expect(result.itemCode).toBe('test-sku');
     expect(result.taxIncluded).toBe(true);
     expect(result.taxCode).toBe('item-tax-code');
@@ -44,6 +46,7 @@ describe('convertLineItemModel', () => {
 
   it('should use category tax code if item tax code is not found', () => {
     const item: LineItem = {
+      id: 'line-item-1',
       quantity: 2,
       totalPrice: { centAmount: 2000 },
       name: { en: 'Test Product' },
