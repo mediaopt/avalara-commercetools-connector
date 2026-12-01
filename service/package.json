@@ -74,7 +74,7 @@
     "send": "^0.19.0",
     "path-to-regexp": "^3.3.0",
     "cookie": "^0.7.0",
-    "cross-spawn": "^7.0.5",
+    "cross-spawn": "^7.1.0",
     "@eslint/plugin-kit": "^0.3.4",
     "@babel/runtime": "^7.26.10",
     "@babel/helpers": "^7.26.10",
@@ -85,14 +85,14 @@
     "js-yaml": "^4.2.0",
     "deepmerge": "4.1.2",
     "minimatch": "^11.0.5",
-    "glob": "^14.0.4"
+    "glob": "^14.0.6"
   },
   "overrides": {
     "braces": "^3.0.3",
     "send": "^0.19.0",
     "path-to-regexp": "^3.3.0",
     "cookie": "^0.7.0",
-    "cross-spawn": "^7.0.5",
+    "cross-spawn": "^7.1.0",
     "@eslint/plugin-kit": "^0.3.4",
     "@babel/runtime": "^7.26.10",
     "@babel/helpers": "^7.26.10",
@@ -103,6 +103,6 @@
     "js-yaml": "^4.2.0",
     "deepmerge": "4.1.2",
     "minimatch": "^11.0.5",
-    "glob": "^14.0.4"
+    "glob": "^14.0.6"
   }
 }
