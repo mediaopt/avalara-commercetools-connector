@@ -23,16 +23,36 @@ const env = parseEnv(fs.readFileSync(envFile, 'utf8'));
 
 const PORT = Number(process.env.DEMO_PORT || 3000);
 const CURRENCY = 'USD';
-const CT_BASE = `https://api.${env.CTP_REGION}.commercetools.com`;
-const PROJECT = env.CTP_PROJECT_KEY;
-const AVA_HOST =
-  (env.AVALARA_ENV || 'sandbox') === 'sandbox'
-    ? 'https://sandbox-rest.avatax.com'
-    : 'https://rest.avatax.com';
-const AVA_COMPANY = env.AVALARA_COMPANY_CODE;
+/* The active connection. Defaults to event/.env, can be switched from the
+ * UI with any project + API client (and optionally another AvaTax account). */
+const DEFAULT_CONNECTION = {
+  region: env.CTP_REGION,
+  project: env.CTP_PROJECT_KEY,
+  clientId: env.CTP_CLIENT_ID,
+  clientSecret: env.CTP_CLIENT_SECRET,
+  avalaraEnv: env.AVALARA_ENV || 'sandbox',
+  avalaraUsername: env.AVALARA_USERNAME,
+  avalaraPassword: env.AVALARA_PASSWORD,
+  avalaraCompany: env.AVALARA_COMPANY_CODE,
+  source: 'env',
+};
+let connection = { ...DEFAULT_CONNECTION };
 const SLOT_TYPE_KEY = 'demo-line-slot';
 const CUSTOM_LINE_ITEM_TYPE_KEY =
   env.CUSTOM_LINE_ITEM_CUSTOM_TYPE_KEY || 'avalara-connector-custom-line-item';
+
+function connectionView() {
+  return {
+    source: connection.source,
+    region: connection.region,
+    project: connection.project,
+    clientId: connection.clientId
+      ? `${connection.clientId.slice(0, 4)}...`
+      : null,
+    avalaraEnv: connection.avalaraEnv,
+    avalaraCompany: connection.avalaraCompany,
+  };
+}
 
 function parseEnv(text) {
   const out = {};
@@ -70,10 +90,10 @@ let accessToken = null;
 async function ctToken() {
   if (accessToken) return accessToken;
   const basic = Buffer.from(
-    `${env.CTP_CLIENT_ID}:${env.CTP_CLIENT_SECRET}`
+    `${connection.clientId}:${connection.clientSecret}`
   ).toString('base64');
   const res = await fetch(
-    `https://auth.${env.CTP_REGION}.commercetools.com/oauth/token?grant_type=client_credentials`,
+    `https://auth.${connection.region}.commercetools.com/oauth/token?grant_type=client_credentials`,
     { method: 'POST', headers: { Authorization: `Basic ${basic}` } }
   );
   if (!res.ok) throw new Error(`commercetools auth failed: ${res.status}`);
@@ -84,7 +104,8 @@ async function ctToken() {
 async function ct(method, p, body) {
   const call = async () => {
     const token = await ctToken();
-    return fetch(`${CT_BASE}/${PROJECT}/${p}`, {
+    const base = `https://api.${connection.region}.commercetools.com/${connection.project}`;
+    return fetch(p ? `${base}/${p}` : base, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -105,10 +126,14 @@ async function ct(method, p, body) {
 }
 
 async function ava(method, p, body) {
+  const host =
+    connection.avalaraEnv === 'production'
+      ? 'https://rest.avatax.com'
+      : 'https://sandbox-rest.avatax.com';
   const basic = Buffer.from(
-    `${env.AVALARA_USERNAME}:${env.AVALARA_PASSWORD}`
+    `${connection.avalaraUsername}:${connection.avalaraPassword}`
   ).toString('base64');
-  const res = await fetch(AVA_HOST + p, {
+  const res = await fetch(host + p, {
     method,
     headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -386,13 +411,156 @@ function orderView(order) {
   };
 }
 
+const CONNECTOR_TYPE_KEYS = [
+  'avalara-connector-custom-shipping',
+  'avalara-connector-custom-line-item',
+  'avalara-connector-category',
+  'avalara-connector-shipping-method',
+  'avalara-connector-customer',
+  'avalara-connector-order',
+];
+
+async function projectOverview() {
+  const project = await ct('GET', '');
+  const extensions = (await ct('GET', 'extensions?limit=50')).results.map(
+    (extension) => ({
+      key: extension.key,
+      destination: extension.destination,
+      triggers: (extension.triggers || []).map((trigger) => ({
+        resourceTypeId: trigger.resourceTypeId,
+        actions: trigger.actions,
+        condition: trigger.condition || null,
+      })),
+    })
+  );
+  const subscriptions = (await ct('GET', 'subscriptions?limit=50')).results.map(
+    (subscription) => ({
+      key: subscription.key,
+      destination: subscription.destination,
+      messages: (subscription.messages || []).map((message) => ({
+        resourceTypeId: message.resourceTypeId,
+        types: message.types,
+      })),
+    })
+  );
+
+  let settings = null;
+  try {
+    const object = await ct(
+      'GET',
+      'custom-objects/avalara-connector-settings/settings'
+    );
+    settings = object ? object.value : null;
+  } catch (error) {
+    /* no connector settings in this project */
+  }
+
+  const typeKeys = (await ct('GET', 'types?limit=500')).results.map(
+    (type) => type.key
+  );
+
+  const checklist = {
+    cartUpdateExtension: extensions.some(
+      (extension) => extension.key === 'avalara-connector-cartUpdateExtension'
+    ),
+    orderSubscription: subscriptions.some(
+      (subscription) =>
+        subscription.key === 'avalara-connector-orderSubscription'
+    ),
+    merchantSettings: !!settings,
+    customTypes: CONNECTOR_TYPE_KEYS.map((key) => ({
+      key,
+      present: typeKeys.includes(key),
+    })),
+  };
+
+  return {
+    project: {
+      key: project.key,
+      name: project.name,
+      currencies: project.currencies,
+      countries: project.countries,
+    },
+    extensions,
+    subscriptions,
+    connectorChecklist: checklist,
+    settingsSummary: settings
+      ? {
+          taxCalculation: settings.taxCalculation || null,
+          commitOnOrderCreation: !!settings.commitOnOrderCreation,
+          commitOrderStates: settings.commitOrderStates || [],
+          activateReturns: !!settings.activateReturns,
+        }
+      : null,
+    /* Merchant Center applications are registered per organization in the
+     * Merchant Center and need an MC user session; they cannot be listed
+     * with API client credentials. */
+    mcApps: {
+      available: false,
+      note: 'Merchant Center applications are registered per organization (Merchant Center > Settings > Developer settings) and cannot be listed with API client credentials. Open the Merchant Center to see them.',
+    },
+  };
+}
+
+function resetSessionState() {
+  state.cartId = null;
+  state.cart = null;
+  state.order = null;
+  state.orderNumber = null;
+}
+
 /* ---------- flow endpoints ---------- */
 
 const routes = {
+  'GET /api/connection': async () => connectionView(),
+
+  'POST /api/connect': async (body) => {
+    if (
+      !body.region ||
+      !body.project ||
+      !body.clientId ||
+      !body.clientSecret
+    ) {
+      throw new Error('region, project key, client id and client secret are required');
+    }
+    const candidate = {
+      region: String(body.region).trim(),
+      project: String(body.project).trim(),
+      clientId: String(body.clientId).trim(),
+      clientSecret: String(body.clientSecret),
+      avalaraEnv: body.avalaraEnv || connection.avalaraEnv,
+      avalaraUsername: body.avalaraUsername || connection.avalaraUsername,
+      avalaraPassword: body.avalaraPassword || connection.avalaraPassword,
+      avalaraCompany: body.avalaraCompany || connection.avalaraCompany,
+      source: 'manual',
+    };
+    const previous = connection;
+    connection = candidate;
+    accessToken = null;
+    resetSessionState();
+    try {
+      await ct('GET', ''); // validates project and credentials
+    } catch (error) {
+      connection = previous;
+      accessToken = null;
+      resetSessionState();
+      throw new Error(`Could not connect: ${error.message}`);
+    }
+    return connectionView();
+  },
+
+  'POST /api/disconnect': async () => {
+    connection = { ...DEFAULT_CONNECTION };
+    accessToken = null;
+    resetSessionState();
+    return connectionView();
+  },
+
+  'GET /api/project': async () => projectOverview(),
+
   'GET /api/meta': async () => ({
-    project: PROJECT,
+    connection: connectionView(),
     currency: CURRENCY,
-    region: env.CTP_REGION,
     addresses: ADDRESSES,
     products: await listProducts(),
     settings: await getSettings(),
@@ -594,7 +762,7 @@ const routes = {
       .slice(0, 10);
     const result = await ava(
       'GET',
-      `/api/v2/companies/${AVA_COMPANY}/transactions?` +
+      `/api/v2/companies/${connection.avalaraCompany}/transactions?` +
         `$filter=${encodeURIComponent(
           `code startsWith '${state.orderNumber}' AND date ge '${since}'`
         )}&$include=${encodeURIComponent('Lines')}`
@@ -718,5 +886,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Avalara connector demo on http://localhost:${PORT}`);
-  console.log(`project ${PROJECT} (${env.CTP_REGION}), AvaTax ${env.AVALARA_ENV || 'sandbox'}`);
+  console.log(`default project ${DEFAULT_CONNECTION.project} (${DEFAULT_CONNECTION.region}), AvaTax ${DEFAULT_CONNECTION.avalaraEnv}`);
 });

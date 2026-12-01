@@ -13,6 +13,56 @@
   </header>
 
   <main>
+    <section class="panel wide" id="connection-panel">
+      <h2>Connection &amp; project</h2>
+
+      <div class="card">
+        <h3>commercetools connection</h3>
+        <div class="row">
+          <input id="conn-region" list="region-list" placeholder="region (e.g. europe-west1.gcp)" style="width: 190px" />
+          <datalist id="region-list">
+            <option value="europe-west1.gcp"></option>
+            <option value="us-central1.gcp"></option>
+            <option value="australia-southeast1.gcp"></option>
+          </datalist>
+          <input id="conn-project" placeholder="project key" style="width: 160px" />
+          <input id="conn-client-id" placeholder="client id" style="width: 220px" />
+          <input id="conn-client-secret" type="password" placeholder="client secret" style="width: 200px" />
+          <button id="btn-connect">Connect</button>
+          <button id="btn-disconnect" class="secondary">Back to event/.env</button>
+        </div>
+        <details>
+          <summary>Avalara credentials (optional - defaults from event/.env)</summary>
+          <div class="row">
+            <select id="conn-ava-env">
+              <option value="sandbox">sandbox</option>
+              <option value="production">production</option>
+            </select>
+            <input id="conn-ava-user" placeholder="username" style="width: 150px" />
+            <input id="conn-ava-pass" type="password" placeholder="license key" style="width: 150px" />
+            <input id="conn-ava-company" placeholder="company code" style="width: 140px" />
+          </div>
+        </details>
+        <p class="hint" id="conn-status"></p>
+        <p class="hint">
+          Credentials are kept in this browser's localStorage and in the demo
+          server's memory only. The client needs scopes for carts, orders,
+          products, types and subscriptions (view_settings/manage_project to
+          read the project overview).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Project overview</h3>
+        <div class="row">
+          <button id="btn-project" class="secondary">Refresh overview</button>
+        </div>
+        <div id="project-view"></div>
+      </div>
+    </section>
+  </main>
+
+  <main class="flows">
     <section class="panel" id="shopper-panel">
       <h2>1. Shopper</h2>
 

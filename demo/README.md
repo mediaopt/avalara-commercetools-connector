@@ -23,7 +23,7 @@ line's tax and refunds pick the wrong line; with the fix deployed
 ## Run it
 
 ```bash
-node demo/server.js        # http://localhost:3000
+node demo/server.js        # http://localhost:3000 (DEMO_PORT to override)
 ```
 
 Requirements:
@@ -35,6 +35,26 @@ Requirements:
   it, carts simply stay untaxed and no AvaTax documents appear.
 
 Optional environment variables: `DEMO_PORT` (default 3000).
+
+## Configuring the project
+
+The server starts with the connection from `event/.env`, but any project can
+be connected from the UI: region, project key, client id and secret (the
+Avalara account is optional and defaults to the env values). Credentials are
+kept in the browser's localStorage and the server's memory only. The client
+needs scopes for carts, orders, products, types and subscriptions;
+`view_settings` or `manage_project` is needed for the project overview.
+
+The **project overview** shows:
+
+- the project's key data and a connector setup checklist (cart update
+  extension, order subscription, merchant settings, custom types)
+- all **API extensions** with destinations and triggers
+- all **subscriptions** with destinations and messages
+- a note on **Merchant Center applications**: they are registered per
+  organization in the Merchant Center and cannot be listed with API client
+  credentials - open the Merchant Center (Settings > Developer settings) to
+  see them
 
 ## Notes
 

@@ -29,7 +29,16 @@ h3 { font-size: 0.95rem; margin: 0 0 8px; }
 
 #meta-line { color: var(--muted); margin: 0; font-size: 0.85rem; }
 
-main { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; align-items: start; }
+main { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+main.flows { grid-template-columns: 1fr 1fr 1fr; }
+
+.check-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.check-item { font-size: 0.78rem; border: 1px solid var(--line); border-radius: 14px; padding: 2px 10px; }
+.check-item.ok { border-color: #7fc9a4; background: #e9f7ef; color: var(--ok); }
+.check-item.miss { border-color: #e8b3ae; background: #fdecea; color: var(--err); }
+
+h4 { font-size: 0.8rem; margin: 10px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+
 
 .panel { min-width: 0; }
 

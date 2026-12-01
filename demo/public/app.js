@@ -254,16 +254,164 @@ function checkCart(action) {
   return action();
 }
 
+/* ---------- project overview ---------- */
+
+function checkItem(label, ok) {
+  return `<span class="check-item ${ok ? 'ok' : 'miss'}">${ok ? '&#10003;' : '&#10007;'} ${label}</span>`;
+}
+
+function renderProject(data) {
+  const view = $('project-view');
+  if (!data) {
+    view.innerHTML = '<p class="hint">No overview loaded yet.</p>';
+    return;
+  }
+  const checklist = data.connectorChecklist;
+  const missingTypes = checklist.customTypes.filter((t) => !t.present);
+
+  let html = `
+    <p>
+      <strong>${data.project.name}</strong> (${data.project.key}) -
+      currencies ${data.project.currencies.join(', ')} -
+      countries ${data.project.countries.length ? data.project.countries.join(', ') : 'all'}
+    </p>
+    <h4>Connector setup</h4>
+    <div class="check-line">
+      ${checkItem('cart update extension', checklist.cartUpdateExtension)}
+      ${checkItem('order subscription', checklist.orderSubscription)}
+      ${checkItem('merchant settings', checklist.merchantSettings)}
+      ${checkItem(`custom types (${checklist.customTypes.length - missingTypes.length}/${checklist.customTypes.length})`, missingTypes.length === 0)}
+    </div>
+    ${
+      missingTypes.length
+        ? `<p class="hint">missing types: ${missingTypes.map((t) => t.key).join(', ')}</p>`
+        : ''
+    }
+    ${
+      data.settingsSummary
+        ? `<p class="hint">settings: taxCalculation ${data.settingsSummary.taxCalculation}, commitOnOrderCreation ${data.settingsSummary.commitOnOrderCreation}, commitOrderStates [${data.settingsSummary.commitOrderStates.join(', ')}], returns ${data.settingsSummary.activateReturns}</p>`
+        : '<p class="hint">no avalara-connector-settings custom object found</p>'
+    }
+    <h4>API extensions (${data.extensions.length})</h4>`;
+  if (data.extensions.length === 0) {
+    html += '<p class="hint">none</p>';
+  } else {
+    html += `<table>
+      <tr><th>key</th><th>destination</th><th>triggers</th></tr>`;
+    for (const extension of data.extensions) {
+      html += `
+        <tr>
+          <td>${extension.key}</td>
+          <td title="${extension.destination.url || JSON.stringify(extension.destination)}">${
+            extension.destination.url || extension.destination.type
+          }</td>
+          <td>${extension.triggers
+            .map((t) => `${t.resourceTypeId} (${t.actions.join('/')})${t.condition ? ' - ' + t.condition : ''}`)
+            .join('<br/>')}</td>
+        </tr>`;
+    }
+    html += '</table>';
+  }
+  html += `<h4>Subscriptions (${data.subscriptions.length})</h4>`;
+  if (data.subscriptions.length === 0) {
+    html += '<p class="hint">none</p>';
+  } else {
+    html += `<table>
+      <tr><th>key</th><th>destination</th><th>messages</th></tr>`;
+    for (const subscription of data.subscriptions) {
+      html += `
+        <tr>
+          <td>${subscription.key}</td>
+          <td title="${subscription.destination.topic || ''}">${subscription.destination.type}${subscription.destination.topic ? `: ${subscription.destination.topic}` : ''}</td>
+          <td>${subscription.messages
+            .map((m) => `${m.resourceTypeId} (${m.types.join(', ')})`)
+            .join('<br/>')}</td>
+        </tr>`;
+    }
+    html += '</table>';
+  }
+  html += `
+    <h4>Merchant Center applications</h4>
+    <p class="hint">${data.mcApps.note}</p>`;
+  view.innerHTML = html;
+}
+
+async function loadProject() {
+  try {
+    renderProject(await api('GET', '/api/project'));
+  } catch (error) {
+    renderProject(null);
+  }
+}
+
+/* ---------- connection ---------- */
+
+function readConnectionForm() {
+  return {
+    region: $('conn-region').value,
+    project: $('conn-project').value,
+    clientId: $('conn-client-id').value,
+    clientSecret: $('conn-client-secret').value,
+    avalaraEnv: $('conn-ava-env').value,
+    avalaraUsername: $('conn-ava-user').value || undefined,
+    avalaraPassword: $('conn-ava-pass').value || undefined,
+    avalaraCompany: $('conn-ava-company').value || undefined,
+  };
+}
+
+function writeConnectionForm(saved) {
+  if (!saved) return;
+  $('conn-region').value = saved.region || '';
+  $('conn-project').value = saved.project || '';
+  $('conn-client-id').value = saved.clientId || '';
+  $('conn-client-secret').value = saved.clientSecret || '';
+  if (saved.avalaraEnv) $('conn-ava-env').value = saved.avalaraEnv;
+  $('conn-ava-user').value = saved.avalaraUsername || '';
+  $('conn-ava-pass').value = saved.avalaraPassword || '';
+  $('conn-ava-company').value = saved.avalaraCompany || '';
+}
+
+async function applyConnection(next, { persist }) {
+  const active = await api('POST', '/api/connect', next);
+  if (persist) localStorage.setItem('demo-connection', JSON.stringify(next));
+  $('conn-status').textContent =
+    `connected to ${active.project} (${active.region}) - client ${active.clientId}`;
+  await reloadMeta();
+  cart = null;
+  order = null;
+  renderCart();
+  renderOrder();
+  renderDocs([]);
+  await loadProject();
+}
+
 /* ---------- wiring ---------- */
 
-window.addEventListener('DOMContentLoaded', async () => {
+function fillProductSelect() {
+  const productSelect = $('product-select');
+  productSelect.innerHTML = '';
+  for (const product of meta.products) {
+    const option = document.createElement('option');
+    option.value = product.sku;
+    option.textContent = `${product.sku} (${product.centAmount / 100} ${meta.currency})`;
+    productSelect.appendChild(option);
+  }
+}
+
+async function reloadMeta() {
   meta = await api('GET', '/api/meta');
+  const connection = meta.connection;
   const settings = meta.settings || {};
   $('meta-line').textContent =
-    `project ${meta.project} (${meta.region}) - currency ${meta.currency} - ` +
+    `${connection.project} (${connection.region}) - AvaTax ${connection.avalaraEnv} - ` +
     `taxCalculation ${settings.taxCalculation || '?'} - commitOnOrderCreation ${String(!!settings.commitOnOrderCreation)} - ` +
     `commitOrderStates ${(settings.commitOrderStates || []).join(', ') || '?'} - returns ${String(!!settings.activateReturns)}`;
+  $('conn-status').textContent =
+    `connected to ${connection.project} (${connection.region}) - client ${connection.clientId}`;
+  fillProductSelect();
+}
 
+window.addEventListener('DOMContentLoaded', async () => {
   const addressSelect = $('address-select');
   for (const [key, address] of Object.entries(meta.addresses)) {
     const option = document.createElement('option');
@@ -272,13 +420,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     addressSelect.appendChild(option);
   }
 
-  const productSelect = $('product-select');
-  for (const product of meta.products) {
-    const option = document.createElement('option');
-    option.value = product.sku;
-    option.textContent = `${product.sku} (${product.centAmount / 100} USD)`;
-    productSelect.appendChild(option);
-  }
+  // products and the connection line are filled by reloadMeta() below
 
   $('btn-new-cart').addEventListener('click', async () => {
     cart = await api('POST', '/api/cart/new', {
@@ -378,7 +520,50 @@ window.addEventListener('DOMContentLoaded', async () => {
     );
   });
 
+  $('btn-connect').addEventListener('click', async () => {
+    try {
+      await applyConnection(readConnectionForm(), { persist: true });
+    } catch (error) {
+      /* error already shown */
+    }
+  });
+
+  $('btn-disconnect').addEventListener('click', async () => {
+    localStorage.removeItem('demo-connection');
+    const active = await api('POST', '/api/disconnect');
+    $('conn-status').textContent =
+      `connected to ${active.project} (${active.region}) - client ${active.clientId}`;
+    await reloadMeta();
+    cart = null;
+    order = null;
+    renderCart();
+    renderOrder();
+    renderDocs([]);
+    await loadProject();
+  });
+
+  $('btn-project').addEventListener('click', loadProject);
+
   renderCart();
   renderOrder();
   renderDocs([]);
+  await reloadMeta();
+
+  const saved = JSON.parse(localStorage.getItem('demo-connection') || 'null');
+  if (
+    saved &&
+    saved.region &&
+    saved.project &&
+    saved.clientId &&
+    saved.clientSecret
+  ) {
+    writeConnectionForm(saved);
+    try {
+      await applyConnection(saved, { persist: true });
+    } catch (error) {
+      /* fall back to the env default connection */
+    }
+  } else {
+    await loadProject();
+  }
 });
