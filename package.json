@@ -1,6 +1,6 @@
 {
   "name": "avalara-commercetools-connector",
-  "version": "3.0.0",
+  "version": "3.0.3",
   "description": "Avalara AvaTax connector for commercetools Composable Commerce",
   "private": true,
   "author": "Mediaopt GmbH",

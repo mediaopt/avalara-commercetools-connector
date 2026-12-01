@@ -1,7 +1,7 @@
 {
   "name": "avalara-event-application",
   "description": "Avalara document recording tool",
-  "version": "1.0.0",
+  "version": "3.0.3",
   "main": "index.js",
   "private": true,
   "author": "Mediaopt GmbH",
